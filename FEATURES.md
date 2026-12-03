@@ -43,7 +43,7 @@ Flip one at a time and reboot, so if something misbehaves you know which bit did
 | 11 | `NTF_DYNAMIC_THERMAL_CONFIG` | Device‑specific thermal tables. |
 | 25 | `NTF_PRIVACY_ICON_CAMERA_BOKEH` | Camera privacy‑indicator handling for specific sensors. |
 
-**Gallery AI (not a feature bit):** "remove passers‑by" and "reduce glare/reflections" need the ArcSoft engines `libaipasserbysegmentation.arcsoft.so`, `libaiphotoeraser.arcsoft.so`, `libflare_reduction.arcsoft.so` plus `/vendor/etc/camera/arc_gii_data*.bin`, none of which ship on the 3a. The brush **Eraser** already works (built‑in LaMa model). See the main README.
+**Gallery AI (not a feature bit):** none of it works on the 3a. "Remove passers‑by" and "reduce glare/reflections" need the ArcSoft engines `libaipasserbysegmentation.arcsoft.so`, `libaiphotoeraser.arcsoft.so`, `libflare_reduction.arcsoft.so` plus `/vendor/etc/camera/arc_gii_data*.bin`, none of which ship on the 3a. The brush **Eraser** doesn't work either — the Gallery's LaMa fallback class isn't present in the shipped app, so the Eraser tab never appears. There's no feature bit for any of it. See the main README.
 
 ## C. Chipset / identity — do NOT touch
 

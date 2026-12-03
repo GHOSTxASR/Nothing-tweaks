@@ -22,7 +22,7 @@ Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5
 |---|---|---|
 | **Essential Voice** (AI dictation via the Essential Key / keyboard) | **Enabled** | Feature #153 `NTF_ESSENTIAL_VOICE` |
 | **Blur Lite** (4a's lightweight SystemUI blur) | **Enabled**, but the shade blur doesn't show on NOS 5.0 (see below) | Feature #150 `NTF_SUPPORT_BACKGROUND_BLUR_LITE` |
-| Gallery **AI Eraser** (brush to erase) | Already available (uses the LaMa model built into the Gallery app) | No change needed |
+| Gallery **AI Eraser / Clean up** (brush to erase) | **Not possible**: the Eraser tab never appears — the 3a has neither the ArcSoft engines nor the LaMa fallback class the Gallery needs | Not a software switch |
 | Gallery **remove passers-by**, **reduce glare / reflections** | **Not possible**: needs ArcSoft engine libraries that exist only on the 4a's vendor partition | Not a software switch |
 
 Both enabled features survive reboots. I checked them on the device: SystemUI reports Blur Lite active, Essential Recorder turned on its Essential Voice screens at boot, and the intro screen opens.
@@ -83,7 +83,6 @@ You can pass several at once: `python nothing_features.py on essential_voice blu
 
 **7. After it reboots, use the features**
 - **Essential Voice** → **Settings → Intelligence toolkit → Essential Voice** (tap **Try it out** to accept the mic/consent prompt), or hold the Essential Key / tap the voice key on the keyboard.
-- **Gallery eraser** → open a photo → **Edit** → **Eraser**, brush over what to remove. (This one already works on the 3a; no flag needed.)
 - **Blur Lite** → on, though the shade blur stays hidden on Nothing OS 5.0 — see [Blur investigation](#blur-investigation).
 
 **8. To undo everything**
@@ -116,14 +115,18 @@ To undo everything: `python nothing_features.py off essential_voice blur_lite --
 - No other gate was found. Nothing's `essential_recorder` server config only holds a call-recording country list.
 - Transcription runs on Nothing's servers. Whether they accept a 3a hasn't been tested yet; trying it from the intro screen will show.
 
-## Gallery AI Eraser
+## Gallery AI Eraser — not available on the 3a
 
-The Gallery (3.1.5) decides support per algorithm (`ContentRemovalImageProcessor`):
-- `ERASER`: ArcSoft eraser **or** LaMa inpainting. LaMa is always available, so the eraser works on the 3a.
+None of the Gallery's AI removal tools work on the 3a, and **none of them is a feature flag** — the gate is missing native code, not a bit.
+
+The Gallery (3.1.5) decides support per algorithm (`ContentRemovalImageProcessor`). The **Eraser** tab appears only if at least one of these is supported, and on the 3a none are:
+- `ERASER` (the brush "Clean up"): needs **either** the ArcSoft eraser engine **or** a LaMa inpainting fallback class (`com.nothing.gallery.media.LaMaInpainting`). The 3a has no ArcSoft engine — **and** that LaMa class isn't present in any shipped Gallery build I checked (3.0.0.18 and 3.1.5.1120). Nothing references it only inside a `NoClassDefFoundError` catch, as an optional path they never actually packaged. So the brush eraser never lights up.
 - `PASSER_REMOVAL`: needs `libaipasserbysegmentation.arcsoft.so` and `libaiphotoeraser.arcsoft.so`.
 - `REFLECTION_REDUCTION`: needs `libflare_reduction.arcsoft.so` or the eyeglass / window reflection engines.
 
-The app's JNI shims load those `*.arcsoft.so` engines from the vendor partition, along with models in `/vendor/etc/camera/arc_gii_data*.bin`. None of them are on the 3a's vendor partition, which has 19 other ArcSoft camera libraries. Adding them would need root plus proprietary blobs copied from 4a firmware.
+All three JNI shims load those `*.arcsoft.so` engines from the vendor partition, along with models in `/vendor/etc/camera/arc_gii_data*.bin`. None of them are on the 3a's vendor partition, which has 19 other ArcSoft camera libraries.
+
+Building the eraser in ourselves doesn't work either. Bundling the LaMa model + ONNX Runtime into a copy of the Gallery means re-signing and renaming it, and that trips the Gallery's own native integrity check (`verifyProcess` in `libcore.so`), which aborts the app at launch. So as shipped, the 3a has no Gallery AI eraser at all.
 
 The only 4a-specific Gallery feature flag (`NTF_PJ_FRB` / `NTF_PJ_FRP` / `NTF_PJ_COP` with `NTF_IND`) adds an **RCB watermark** to the photo editor. It isn't AI, and it's a device-identity bit, so it was deliberately left alone.
 
