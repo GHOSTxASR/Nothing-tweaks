@@ -11,3 +11,6 @@ __pycache__/
 *.dex
 *.png
 *.bin
+
+# Android app build output
+android-app/build/

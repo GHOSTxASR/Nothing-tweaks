@@ -27,6 +27,21 @@ Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5
 
 Both enabled features survive reboots. I checked them on the device: SystemUI reports Blur Lite active, Essential Recorder turned on its Essential Voice screens at boot, and the intro screen opens.
 
+## Easiest way: the app (no PC, no root, usually no Shizuku)
+
+no laptop? no problem. **NT Tweaks** does the whole thing on the phone.
+
+1. Download **`NT-Tweaks.apk`** from [Releases](https://github.com/GHOSTxASR/Nothing-tweaks/releases) and install it (allow "install unknown apps" for your browser / file manager when asked).
+2. Open it. Each feature has its own **Unlock** / **Lock** button, and its current state is shown as ● UNLOCKED or ○ locked, either *stock* or *changed by app*.
+3. Tap what you want, then restart the phone (hold power → Restart). Done.
+4. Changed your mind? **Lock** it, or hit **Revert everything (back to stock)**, then restart.
+
+**Shizuku is optional.** That NothingProxy provider (see [Security](#security-yeah-bruh-its-all-temporary)) has no permission, so a normal app can write to it directly. Tested on the 3a, NOS `C5.0-261106-1007`: Lock, Unlock and Revert all worked with no Shizuku at all. Shizuku ([set up through Wireless debugging, no PC](https://shizuku.rikka.app/guide/setup/)) adds:
+- a one-tap **Reboot to apply** button, and
+- a fallback if a future update stops apps from reading the feature masks. The app tells you when you need it.
+
+Source is in [`android-app/`](android-app), built without Gradle by `android-app/build.sh` (aapt2 → javac → d8 → apksigner). It reads the feature ids from your phone's own `framework.jar` with a tiny built-in DEX reader, exactly like the PC tool does, so a renumbered feature can't flip the wrong bit.
+
 ## Easy way: let an AI agent do it
 
 If you use an AI coding agent that can run shell commands and `adb` (e.g. Claude Code, Cursor, Gemini CLI), you don't have to run anything yourself. [`AGENT_PROMPT.md`](AGENT_PROMPT.md) is a self-contained prompt that does the whole job.
@@ -177,7 +192,8 @@ We only poke our own flags and clean up the temp row after, and everything rever
 
 ## Files
 
-- `nothing_features.py` — the general on/off/status/list tool (use this one).
+- `android-app/` — **NT Tweaks**, the on-phone app (unlock / lock per feature, revert everything, reboot). Build with `android-app/build.sh`.
+- `nothing_features.py` — the general on/off/status/list tool for a PC (use this one if you're on a PC).
 - `nothing_blur.py` — the older Blur‑Lite‑only version, kept for reference.
 - `FEATURES.md` — classification of every feature other Nothing phones have and this 3a doesn't.
 - `AGENT_PROMPT.md` — a self‑contained prompt so an AI agent can redo this on another Nothing phone.
