@@ -1,0 +1,100 @@
+# Nothing Phone (3a): unlocking Phone (4a) features
+
+Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5.0-261106-1007` (Android 17), not rooted, bootloader locked.
+
+## Short version
+
+| Feature | Status on this 3a | How |
+|---|---|---|
+| **Essential Voice** (AI dictation via the Essential Key / keyboard) | **Enabled** | Feature #153 `NTF_ESSENTIAL_VOICE` |
+| **Blur Lite** (4a's lightweight SystemUI blur) | **Enabled**, but the shade blur doesn't show on NOS 5.0 (see below) | Feature #150 `NTF_SUPPORT_BACKGROUND_BLUR_LITE` |
+| Gallery **AI Eraser** (brush to erase) | Already available (uses the LaMa model built into the Gallery app) | No change needed |
+| Gallery **remove passers-by**, **reduce glare / reflections** | **Not possible**: needs ArcSoft engine libraries that exist only on the 4a's vendor partition | Not a software switch |
+
+Both enabled features survive reboots. I checked them on the device: SystemUI reports Blur Lite active, Essential Recorder turned on its Essential Voice screens at boot, and the intro screen opens.
+
+## Tool
+
+```
+python nothing_features.py status
+python nothing_features.py list [filter]
+python nothing_features.py on  essential_voice [--reboot]
+python nothing_features.py off essential_voice [--reboot]
+python nothing_features.py on  blur_lite       [--reboot]
+```
+
+A feature can be an alias (`blur_lite`, `essential_voice`), a full `NTF_…` name, or a number. Names are looked up in the phone's own `framework.jar`, so a renumbering in a future update can't flip the wrong bit. Every other override bit is kept. Changes apply after a reboot and persist. `nothing_blur.py` is the older Blur-Lite-only version of the same thing.
+
+You need adb with USB debugging authorised, Python 3 with `cryptography`, and Android build-tools (`dexdump`).
+
+To undo everything: `python nothing_features.py off essential_voice blur_lite --reboot`.
+
+## Essential Voice
+
+- It lives in **Essential Recorder** (`com.nothing.ntessentialrecorder`), which already ships on the 3a. Essential Recorder checks `NTF_ESSENTIAL_VOICE` and enables `EssentialVoiceIntroActivity` / `…SettingsActivity` / `…TutorialActivity` at boot.
+- system_server (`nt-services.jar`: `NtEssentialKeyImpl`, `NtEssentialVoiceImpl`) reads the same bit at boot. That enables the Essential Key hold gesture and the keyboard voice button, both of which bind to `com.nothing.ntessentialrecorder/.EssentialVoiceService`.
+- No other gate was found. Nothing's `essential_recorder` server config only holds a call-recording country list.
+- Transcription runs on Nothing's servers. Whether they accept a 3a hasn't been tested yet; trying it from the intro screen will show.
+
+## Gallery AI Eraser
+
+The Gallery (3.1.5) decides support per algorithm (`ContentRemovalImageProcessor`):
+- `ERASER`: ArcSoft eraser **or** LaMa inpainting. LaMa is always available, so the eraser works on the 3a.
+- `PASSER_REMOVAL`: needs `libaipasserbysegmentation.arcsoft.so` and `libaiphotoeraser.arcsoft.so`.
+- `REFLECTION_REDUCTION`: needs `libflare_reduction.arcsoft.so` or the eyeglass / window reflection engines.
+
+The app's JNI shims load those `*.arcsoft.so` engines from the vendor partition, along with models in `/vendor/etc/camera/arc_gii_data*.bin`. None of them are on the 3a's vendor partition, which has 19 other ArcSoft camera libraries. Adding them would need root plus proprietary blobs copied from 4a firmware.
+
+The only 4a-specific Gallery feature flag (`NTF_PJ_FRB` / `NTF_PJ_FRP` / `NTF_PJ_COP` with `NTF_IND`) adds an **RCB watermark** to the photo editor. It isn't AI, and it's a device-identity bit, so it was deliberately left alone.
+
+## Other features from other Nothing phones
+
+Every feature that is on for at least one other Nothing model in this firmware but off on the 3a is classified in **[FEATURES.md](FEATURES.md)** — software‑only (worth trying), hardware/firmware‑dependent (won't work without the hardware or vendor blobs), and chipset/identity (must not be touched). Only `essential_voice` and `blur_lite` have actually been tested.
+
+---
+
+# Blur investigation
+
+## How the toggle works (no root)
+
+1. Nothing builds a per-device feature bitmask from `ro.build.nothing.feature.*` props. The firmware carries masks for every Nothing model. Blur Lite (bit 150) is on for Frogger and SuperContra and off for Asteroids.
+2. `com.nothing.NtFeaturesUtilsImpl` XORs the bit in `persist.sys.config.custom` into that mask. adb can't write that prop (it's `system_prop`).
+3. **NothingProxy** (`com.nothing.proxy`, runs as the system user) writes that prop from its encrypted `"magic"` online-config entry (`MagicController`). The key it looks up is `<device>_<build incremental>`.
+4. NothingProxy's config provider (`content://com.nothing.proxy.onlineconfig.provider`) is exported with no permission, and its `insert()` doesn't check the caller. The tool inserts a correctly encrypted config row (AES/ECB, key = first 16 chars of `brand + system model + product`). NothingProxy then sets the prop, and the tool deletes the temporary row.
+5. Zygote computes the feature mask at boot, so a reboot is needed.
+
+Feature #150 is read **only by SystemUI**. I scanned framework, services and nt-services, and nothing else checks it.
+
+## Why the shade still doesn't blur
+
+- `ro.surface_flinger.supports_background_blur=0` (read-only, set in `/vendor/build.prop`). SurfaceFlinger and the window manager won't do real window blur (`mBlurEnabled=false`). Changing it requires root.
+- Blur Lite works around that. SystemUI blurs a copy of the wallpaper with `RenderEffect` (`NTWallpaperBlurController`). On this build, though, that is only wired into the **legacy** shade path.
+- This build runs the new **scene-container SystemUI**. Server-pushed flags force it: `scene_container=true`, `bouncer_ui_revamp=true`, `glanceable_hub_blurred_background=true` (see `device_config list systemui`). In that path:
+  - `SceneTransitionBlurViewModel` deliberately ignores the shade overlays (`NotificationsShade`, `QuickSettingsShade`).
+  - `WindowRootViewBlurInteractor.requestBlurForShade()` returns `false` when Blur Lite is on.
+  - So nothing drives a blur radius while you drag the shade.
+- The shell user (and so also Shizuku in non-root mode) can't override those flags. Android rejects it with `Permission denial for flag … allowlist`. No Nothing system app exposes a way to set them either.
+- A side bug on this build: after every unlock, `KeyguardStateController.isKeyguardFadingAway` stays `true`. Its clearing paths are legacy-only. That also makes the legacy `shouldApplyShadeBlur()` return false.
+
+If Nothing later wires Blur Lite into the new shade, or Google's server flips those flags, the blur should start working on its own, because the feature bit stays set.
+
+## What would get real shade blur
+
+Root is required (bootloader unlock = **full data wipe**; it also breaks Play Integrity / banking apps and complicates OTAs). With root, a module could either:
+- set `ro.surface_flinger.supports_background_blur=1` (resetprop) for real blur like the Phone (3), with Blur Lite turned **off**, because `requestBlurForShade()` refuses Blur Lite; or
+- override the SystemUI flags above to bring back the legacy shade, where Blur Lite applies.
+
+Neither has been tried. The GPU/thermal cost of real blur on the 7s Gen 3 is unknown.
+
+## Security note
+
+Any installed app can write to `com.nothing.proxy.onlineconfig.provider` (it's exported, with no permission and no caller check on insert/delete). That means any app can change system feature flags through NothingProxy, or wipe the online-config table, since `delete()` deletes by selection only. Consider reporting it to Nothing.
+
+## Files
+
+- `nothing_features.py` — the general on/off/status/list tool (use this one).
+- `nothing_blur.py` — the older Blur‑Lite‑only version, kept for reference.
+- `FEATURES.md` — classification of every feature other Nothing phones have and this 3a doesn't.
+- `AGENT_PROMPT.md` — a self‑contained prompt so an AI agent can redo this on another Nothing phone.
+
+Not in this repo: test screenshots (they contained personal notification content) and the per‑device feature cache the tool writes next to itself (`.ntfeatures_cache.json`, git‑ignored).

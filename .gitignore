@@ -1,0 +1,13 @@
+# Per-device feature cache the tool writes next to itself
+.ntfeatures_cache.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Pulled APKs / jars / dex, screenshots, scratch
+*.apk
+*.jar
+*.dex
+*.png
+*.bin
