@@ -4,6 +4,16 @@
 
 **is this safe??** bruh it's all temporary. every change is one `off --reboot` away from gone, nothing here touches your data / bootloader / warranty, and worst case a feature just doesn't light up and you turn it back off. you'll live.
 
+## fuck the feature gate, we do it our way
+
+Nothing took the 3a and the 4a — basically the same chip, the same software — and decided *you* don't get the good stuff. not because your phone can't. because a spreadsheet said "make them buy the other one." artificial tier flags. a bit set to 0 so you feel the FOMO.
+
+they won't give you the ability? **cool. sit down.** we'll take it ourselves.
+
+the silicon can do it. the OS already *ships* the feature — the code's right there, the switch is right there, they just flipped it off for your model. so we flip it back on. no root, no unlock, no asking permission. just reading what's already on your phone and telling it the truth about what it can do.
+
+your phone. your call. 🖕
+
 Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5.0-261106-1007` (Android 17), not rooted, bootloader locked.
 
 ## Short version
