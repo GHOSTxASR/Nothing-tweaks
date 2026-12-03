@@ -1,5 +1,9 @@
 # Nothing Phone (3a): unlocking Phone (4a) features
 
+> Giving my mid-range phone the flagship toys Nothing swears it can't have. No root, no Shizuku, no bootloader unlock — just vibes and a gloriously unlocked content provider.
+
+**is this safe??** bruh it's all temporary. every change is one `off --reboot` away from gone, nothing here touches your data / bootloader / warranty, and worst case a feature just doesn't light up and you turn it back off. you'll live.
+
 Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5.0-261106-1007` (Android 17), not rooted, bootloader locked.
 
 ## Short version
@@ -152,9 +156,11 @@ Root is required (bootloader unlock = **full data wipe**; it also breaks Play In
 
 Neither has been tried. The GPU/thermal cost of real blur on the 7s Gen 3 is unknown.
 
-## Security note
+## Security? yeah bruh it's all temporary
 
-Any installed app can write to `com.nothing.proxy.onlineconfig.provider` (it's exported, with no permission and no caller check on insert/delete). That means any app can change system feature flags through NothingProxy, or wipe the online-config table, since `delete()` deletes by selection only. Consider reporting it to Nothing.
+ok real talk, there IS a genuine hole here: `com.nothing.proxy.onlineconfig.provider` is exported with **no permission and no caller check** on insert/delete. So literally any app you install can flip system feature flags through NothingProxy, or wipe Nothing's whole online-config table (`delete()` goes by selection only). That's... not ideal. 🫠
+
+We only poke our own flags and clean up the temp row after, and everything reverts on `off --reboot`. If you work at Nothing: maybe gate that provider. If you don't: it's fine, probably, it's all temporary anyway.
 
 ## Files
 
@@ -164,3 +170,13 @@ Any installed app can write to `com.nothing.proxy.onlineconfig.provider` (it's e
 - `AGENT_PROMPT.md` — a self‑contained prompt so an AI agent can redo this on another Nothing phone.
 
 Not in this repo: test screenshots (they contained personal notification content) and the per‑device feature cache the tool writes next to itself (`.ntfeatures_cache.json`, git‑ignored).
+
+## Credits
+
+chill — **Claude's on it.** 🤖
+
+The entire teardown — the feature-bitmask math, the AES config format, the NothingProxy route, the whole "wait, it's just a flag?" moment — was reverse-engineered by Claude running in Claude Code, poking a real Phone (3a) over adb until it gave up its secrets. The human supplied the phone, the vibes, and the occasional "do it."
+
+## License
+
+MIT. lmao. do whatever you want with it — just don't come crying when your Glyph starts speaking in tongues. no warranty, no refunds, no feelings. see [LICENSE](LICENSE).
