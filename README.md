@@ -13,6 +13,56 @@ Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5
 
 Both enabled features survive reboots. I checked them on the device: SystemUI reports Blur Lite active, Essential Recorder turned on its Essential Voice screens at boot, and the intro screen opens.
 
+## How to use
+
+No root. You run it from a PC with the phone plugged in over USB.
+
+**1. Get the tools on your PC**
+- [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (gives you `adb`) and the Android build-tools (gives you `dexdump`). Install the SDK, or unzip platform-tools on its own.
+- [Python 3](https://www.python.org/downloads/), then: `pip install cryptography`
+
+**2. Turn on USB debugging (one time)**
+- Phone **Settings → About phone → Software info**, tap **Build number** 7 times to unlock Developer options.
+- **Settings → System → Developer options → USB debugging**: on.
+- Plug the phone into the PC. On the phone, tap **Allow** on the "Allow USB debugging?" prompt, and tick **Always allow from this computer** (so the tool can reboot and reconnect).
+
+**3. Get this repo**
+```bash
+git clone https://github.com/GHOSTxASR/Nothing-tweaks.git
+cd Nothing-tweaks
+```
+
+**4. Check the phone is connected**
+```bash
+adb devices
+```
+You should see your device listed as `device` (not `unauthorized`). If `adb` isn't found, add the platform-tools folder to your PATH, or edit the path near the top of `nothing_features.py`.
+
+**5. See the current state**
+```bash
+python nothing_features.py status
+```
+This reads the feature table from your own phone and shows what's on.
+
+**6. Turn a feature on** (it reboots the phone to apply)
+```bash
+python nothing_features.py on essential_voice --reboot
+python nothing_features.py on blur_lite --reboot
+```
+You can pass several at once: `python nothing_features.py on essential_voice blur_lite --reboot`. Leave off `--reboot` to apply later yourself with `adb reboot`.
+
+**7. After it reboots, use the features**
+- **Essential Voice** → **Settings → Intelligence toolkit → Essential Voice** (tap **Try it out** to accept the mic/consent prompt), or hold the Essential Key / tap the voice key on the keyboard.
+- **Gallery eraser** → open a photo → **Edit** → **Eraser**, brush over what to remove. (This one already works on the 3a; no flag needed.)
+- **Blur Lite** → on, though the shade blur stays hidden on Nothing OS 5.0 — see [Blur investigation](#blur-investigation).
+
+**8. To undo everything**
+```bash
+python nothing_features.py off essential_voice blur_lite --reboot
+```
+
+> Tip: flip one feature at a time and reboot, so if anything misbehaves you know which bit caused it. Everything is reversible.
+
 ## Tool
 
 ```
