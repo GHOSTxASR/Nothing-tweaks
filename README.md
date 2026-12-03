@@ -13,7 +13,23 @@ Phone: Nothing Phone (3a), `A059` / codename **Asteroids**, Nothing OS build `C5
 
 Both enabled features survive reboots. I checked them on the device: SystemUI reports Blur Lite active, Essential Recorder turned on its Essential Voice screens at boot, and the intro screen opens.
 
-## How to use
+## Easy way: let an AI agent do it
+
+If you use an AI coding agent that can run shell commands and `adb` (e.g. Claude Code, Cursor, Gemini CLI), you don't have to run anything yourself. [`AGENT_PROMPT.md`](AGENT_PROMPT.md) is a self-contained prompt that does the whole job.
+
+1. Enable USB debugging on the phone and plug it in (one time — see step 2 below).
+2. Open the agent in this repo's folder.
+3. Paste the contents of **`AGENT_PROMPT.md`** and edit the one **Goal** line, e.g. *"turn on Essential Voice and Blur Lite"*.
+
+The agent then detects the phone, reads the feature ids from the phone's own firmware, computes and writes the override through NothingProxy, reboots, and verifies on the device — and can revert the same way.
+
+What you still do by hand (an agent can't touch the phone's screen):
+- Enable USB debugging once, and tap **Allow** on the "Allow USB debugging?" prompt (step 2).
+- After Essential Voice turns on, tap through its consent / microphone prompt. The agent will tell you when.
+
+The agent needs `adb`, `dexdump` (Android build-tools) and Python with `cryptography` available; if they're missing it will say so, or install them.
+
+## How to use it yourself
 
 No root. You run it from a PC with the phone plugged in over USB.
 
